@@ -54,3 +54,10 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Verify patched PHP runtime
+        run: |
+          docker pull ghcr.io/tigers75/erugo:remove-files-from-share
+          docker run --rm --platform linux/amd64 --entrypoint php \
+            ghcr.io/tigers75/erugo:remove-files-from-share \
+            -r 'printf("PHP %s; session.upload_progress=%s\\n", PHP_VERSION, ini_get("session.upload_progress.enabled")); exit(PHP_VERSION_ID >= 80336 && PHP_VERSION_ID < 80400 && ini_get("session.upload_progress.enabled") === "" ? 0 : 1);'
