@@ -17,7 +17,10 @@ import {
   Undo2,
   Clock,
   FilePlus2,
+  Files,
   Copy,
+  ClipboardCopy,
+  Check,
   ChevronDown
 } from 'lucide-vue-next'
 import { useToast } from 'vue-toastification'
@@ -41,10 +44,24 @@ const { value: allowFileReplacement } = useSetting('allow_file_replacement', 'sy
 const shares = ref([])
 const showDeletedShares = ref(false)
 const extendModalShare = ref(null)
+const addFilesShare = ref(null)
 const manageFilesShare = ref(null)
+const copiedShareId = ref(null)
 const replaceFileShare = ref(null)
 const cloneShareTarget = ref(null)
 const openDropdownId = ref(null)
+
+const publicShareUrl = (share) => new URL(`/shares/${share.long_id}`, window.location.origin).href
+const copyPublicShareUrl = async (share) => {
+  try {
+    await navigator.clipboard.writeText(publicShareUrl(share))
+    copiedShareId.value = share.id
+    toast.success('Public share link copied')
+    setTimeout(() => { if (copiedShareId.value === share.id) copiedShareId.value = null }, 1500)
+  } catch (error) {
+    toast.error('Unable to copy the public share link')
+  }
+}
 
 const toggleDropdown = (id) => {
   openDropdownId.value = openDropdownId.value === id ? null : id
@@ -215,9 +232,16 @@ defineExpose({
       @extended="loadShares"
     />
     <ManageShareFilesModal
+      v-if="addFilesShare"
+      :share="addFilesShare"
+      mode="add"
+      @close="addFilesShare = null"
+      @done="loadShares"
+    />
+    <ManageShareFilesModal
       v-if="manageFilesShare"
       :share="manageFilesShare"
-      mode="add"
+      mode="manage"
       @close="manageFilesShare = null"
       @done="loadShares"
     />
@@ -275,10 +299,15 @@ defineExpose({
                 {{ share.name }}
               </strong>
             </div>
-            <a :href="`/shares/${share.long_id}`" target="_blank" class="share_long_id">
-              <SquareArrowOutUpRight />
-              {{ share.long_id }}
-            </a>
+            <div class="share-link-controls">
+              <a :href="`/shares/${share.long_id}`" target="_blank" class="share_long_id" :title="publicShareUrl(share)">
+                <SquareArrowOutUpRight /> {{ share.long_id }}
+              </a>
+              <button type="button" class="copy-share-link icon-only secondary" title="Copy public share link" :aria-label="`Copy public link for ${share.name}`" @click="copyPublicShareUrl(share)">
+                <Check v-if="copiedShareId === share.id" />
+                <ClipboardCopy v-else />
+              </button>
+            </div>
             <div class="protection-status">
               <template v-if="share.password_protected">
                 <Lock />
@@ -417,12 +446,21 @@ defineExpose({
               <button
                 v-if="!share.deleted"
                 class="secondary icon-only"
-                @click="manageFilesShare = share"
+                @click="addFilesShare = share"
                 title="Add files"
               >
                 <FilePlus2 style="margin-right: 0" />
               </button>
               <!-- Replace file button — single-file shares only, when system allows it -->
+              <button
+                v-if="!share.deleted"
+                class="secondary"
+                @click="manageFilesShare = share"
+                :disabled="share.status === 'pending'"
+                title="Manage files"
+              >
+                <Files /> Manage files
+              </button>
               <button
                 v-if="!share.deleted && share.files.length === 1 && allowFileReplacement == '1'"
                 class="secondary icon-only"
@@ -566,6 +604,9 @@ defineExpose({
     }
   }
 }
+
+
+.share-link-controls { display: flex; align-items: center; gap: 6px; margin-top: 8px; .copy-share-link { width: 30px; height: 30px; min-width: 30px; padding: 5px; margin: 0; svg { width: 1rem; height: 1rem; margin: 0; } } }
 
 .share_long_id {
   display: block;
