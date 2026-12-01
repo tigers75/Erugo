@@ -1053,14 +1053,14 @@ class SharesController extends Controller
       foreach ($files as $file) {
         $relativePath = ($file->full_path ? trim(str_replace('\\\\', '/', $file->full_path), '/') . '/' : '') . $file->name;
         $segments = explode('/', $relativePath);
-        if ($relativePath === '' || str_starts_with($relativePath, '/') || in_array('..', $segments, true)) throw new \\RuntimeException('Unsafe file path stored for share file ' . $file->id);
+        if ($relativePath === '' || str_starts_with($relativePath, '/') || in_array('..', $segments, true)) throw new \RuntimeException('Unsafe file path stored for share file ' . $file->id);
         $physicalPath = $shareDir . '/' . $relativePath;
         if (!file_exists($physicalPath)) continue;
         $physicalPathReal = realpath($physicalPath);
-        if (!$shareDirReal || !$physicalPathReal || !str_starts_with($physicalPathReal, $shareDirReal . DIRECTORY_SEPARATOR)) throw new \\RuntimeException('Refusing to remove a file outside the share directory');
-        if (!is_dir($stagingDir) && !mkdir($stagingDir, 0750, true) && !is_dir($stagingDir)) throw new \\RuntimeException('Unable to create file deletion staging directory');
+        if (!$shareDirReal || !$physicalPathReal || !str_starts_with($physicalPathReal, $shareDirReal . DIRECTORY_SEPARATOR)) throw new \RuntimeException('Refusing to remove a file outside the share directory');
+        if (!is_dir($stagingDir) && !mkdir($stagingDir, 0750, true) && !is_dir($stagingDir)) throw new \RuntimeException('Unable to create file deletion staging directory');
         $stagedPath = $stagingDir . '/' . $file->id;
-        if (!rename($physicalPathReal, $stagedPath)) throw new \\RuntimeException('Unable to stage file for deletion');
+        if (!rename($physicalPathReal, $stagedPath)) throw new \RuntimeException('Unable to stage file for deletion');
         $movedFiles[] = ['source' => $physicalPathReal, 'staged' => $stagedPath];
       }
       File::where('share_id', $lockedShare->id)->whereIn('id', $fileIds)->delete();
@@ -1069,10 +1069,10 @@ class SharesController extends Controller
       $lockedShare->status = 'pending';
       $lockedShare->save();
       $zipPath = storage_path('app/shares/' . $lockedShare->path . '.zip');
-      if (is_file($zipPath) && !unlink($zipPath)) throw new \\RuntimeException('Unable to invalidate the existing share archive');
+      if (is_file($zipPath) && !unlink($zipPath)) throw new \RuntimeException('Unable to invalidate the existing share archive');
       DB::commit();
       $share = $lockedShare;
-    } catch (\\Throwable $e) {
+    } catch (\Throwable $e) {
       if (DB::transactionLevel() > 0) DB::rollBack();
       foreach (array_reverse($movedFiles) as $movedFile) {
         $sourceDir = dirname($movedFile['source']);
