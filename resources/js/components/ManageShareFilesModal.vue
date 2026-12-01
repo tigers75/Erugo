@@ -168,7 +168,7 @@ const handleUpload = async () => {
       </div>
 
       <div v-if="mode === 'manage'" class="existing-file-list">
-        <div v-for="file in share.files" :key="file.id" class="existing-file-item">
+        <div v-for="file in share.files" :key="file.id" class="existing-file-item" :class="{ selected: selectedExistingFileIds.includes(file.id) }">
           <input type="checkbox" :checked="selectedExistingFileIds.includes(file.id)" :disabled="deleting" @change="toggleExistingFile(file.id)" />
           <span class="file-name" :title="file.full_path ? `${file.full_path}/${file.name}` : file.name">{{ file.name }}</span>
           <span class="file-size">{{ niceFileSize(file.size) }}</span>
@@ -340,8 +340,9 @@ const handleUpload = async () => {
 
 
 .existing-file-list { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
-.existing-file-item { display: flex; align-items: center; gap: 8px; background: var(--panel-section-background-color-alt); border-radius: 6px; padding: 8px 10px;
-  input[type="checkbox"] { cursor: pointer; accent-color: var(--primary-color, #4f6ef7); width: 1.1rem; height: 1.1rem; margin: 0; flex-shrink: 0; }
+.existing-file-item { display: flex; align-items: center; gap: 8px; background: var(--panel-section-background-color-alt); border: 2px solid transparent; border-radius: 6px; padding: 8px 10px; transition: border-color .15s ease, background-color .15s ease;
+  &.selected { border-color: var(--primary-color, #4f6ef7); background: rgba(79, 110, 247, .12); }
+  input[type="checkbox"] { cursor: default !important; accent-color: var(--primary-color, #4f6ef7); outline: 1px solid rgba(128,128,128,.55); outline-offset: 2px; width: 20px; height: 20px; margin: 0; flex-shrink: 0; }
   .file-name { flex: 1; min-width: 0; font-size: .85rem; color: var(--panel-section-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .file-size { font-size: .75rem; color: var(--panel-section-text-color); opacity: .6; white-space: nowrap; }
 }
